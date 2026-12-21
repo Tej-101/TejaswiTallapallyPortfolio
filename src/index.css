@@ -1,0 +1,244 @@
+@import "tailwindcss";
+
+@theme {
+  /* marker board: grey whiteboard */
+  --color-ivory: #e4e6e9;
+  --color-paper: #f4f5f7;
+  --color-ink: #1f2429;
+  --color-mute: #5f6670;
+  --color-line: rgb(31 36 41 / 0.14);
+  /* the whole palette: grey board, Sangria, Cornflower (+ black marker for text) */
+  --color-accent: #930500;
+  --color-cornflower: #95bbea;
+  --color-cornflower-tint: #dce8f8;
+  --color-board: #e4e6e9;
+  --color-frame: #f4f5f7; /* polaroid frames */
+
+  --font-display: "Inter Tight Variable", "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", "Comic Sans MS", cursive;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Lamp off: a warm night desk. Same three colours, lit by a desk lamp. */
+html.night {
+  --color-ivory: #191714;
+  --color-paper: #24211d;
+  --color-ink: #f1ebe1;
+  --color-mute: #a69e92;
+  --color-line: rgb(241 235 225 / 0.14);
+  --color-accent: #e0645a;
+  --color-cornflower-tint: #2c3646;
+  --color-frame: #4a4640; /* a lighter grey so polaroids stand out at night */
+  color-scheme: dark;
+}
+html.night body {
+  background-image:
+    radial-gradient(55% 50% at 10% -5%, rgb(255 196 120 / 0.16), transparent 70%),
+    radial-gradient(40% 35% at 90% 80%, rgb(149 187 234 / 0.05), transparent 70%);
+}
+/* the contact section is already the dark end of the desk — keep it dark at night */
+html.night #contact {
+  --color-ink: #0f0e0c;
+  --color-ivory: #f1ebe1;
+}
+html, body { transition: background-color .5s ease, color .5s ease; }
+
+@layer base {
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    @apply bg-ivory text-ink font-sans antialiased;
+    /* whiteboard sheen + faint ghosts of old marker */
+    background-image:
+      radial-gradient(60% 40% at 18% 12%, rgb(255 255 255 / 0.55), transparent 70%),
+      radial-gradient(50% 35% at 85% 70%, rgb(255 255 255 / 0.35), transparent 70%),
+      radial-gradient(22% 9% at 70% 22%, rgb(149 187 234 / 0.08), transparent 70%),
+      radial-gradient(18% 7% at 30% 64%, rgb(147 5 0 / 0.03), transparent 70%),
+      linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.22) 45%, rgb(255 255 255 / 0) 60%);
+    background-attachment: fixed;
+    font-size: 17px;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+  ::selection { background: var(--color-accent); color: var(--color-ivory); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: 6px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+}
+
+/* Paper grain — subtle, keeps the ivory from feeling flat */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* section kickers & small labels: clean small caps in Sangria */
+.label {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+/* ---------- marker board bits ---------- */
+.font-hand { font-family: var(--font-hand); }
+/* handwritten marker note, e.g. section kickers */
+.marker {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 1.55em;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
+}
+/* scribbled marker underline */
+.scribble {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 40 3, 80 10, 120 5 S 180 4, 198 7' fill='none' stroke='%23930500' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 0.22em;
+  background-position: 0 96%;
+  padding-bottom: 0.06em;
+}
+.sticky-note {
+  background: var(--note, #dce8f8);
+  box-shadow: 0 1px 1px rgb(31 36 41 / 0.08), 0 14px 22px -16px rgb(31 36 41 / 0.45);
+}
+.magnet {
+  width: 18px; height: 18px; border-radius: 999px;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.22), inset 0 2px 2px rgb(255 255 255 / 0.45), 0 3px 5px rgb(31 36 41 / 0.35);
+}
+/* aluminium board frame around the big cards */
+.board-frame {
+  box-shadow: 0 0 0 6px #c9cdd2, 0 0 0 7px #aab0b7, 0 22px 40px -28px rgb(31 36 41 / 0.6);
+}
+
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  line-height: 0.96;
+}
+
+
+
+/* ---------- folds & curved type ---------- */
+.fold { --f: 22px; clip-path: polygon(0 0, calc(100% - var(--f)) 0, 100% var(--f), 100% 100%, 0 100%); }
+.lift { filter: drop-shadow(0 2px 3px rgb(31 36 41 / 0.08)) drop-shadow(0 22px 26px rgb(31 36 41 / 0.22)); }
+
+/* real photos: black & white until you hover */
+.bw { filter: grayscale(1) contrast(1.04); transition: filter 0.6s ease, transform 0.9s var(--ease-out-expo); }
+.group:hover .bw, .group:focus-visible .bw, .is-color .bw { filter: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin 22s linear infinite; transform-origin: center; }
+
+@keyframes steam {
+  0% { opacity: 0; transform: translateY(8px); }
+  35% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+.steam { opacity: 0; animation: steam 2.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-slow { animation: none; }
+  .steam { animation: none; opacity: 0.6; }
+}
+
+/* laptop preview — the page scrolls inside the screen */
+@keyframes device-scroll {
+  0%, 8% { transform: translateY(0); }
+  92%, 100% { transform: translateY(-87%); }
+}
+.device-scroll { animation: device-scroll 26s cubic-bezier(.45,0,.55,1) infinite alternate; will-change: transform; }
+.group:hover .device-scroll, .device-screen:hover .device-scroll { animation-duration: 12s; }
+@media (prefers-reduced-motion: reduce) { .device-scroll { animation: none; } }
+
+/* auto-scrolling screens strip */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-track { animation: marquee 40s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } .marquee { overflow-x: auto; } }
+
+/* soft grid paper behind device shots */
+.grid-paper {
+  background-color: #f4f5f7;
+  background-image: linear-gradient(rgba(31,36,41,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(31,36,41,.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+  background-position: -1px -1px;
+}
+
+/* ---------- design-flow block tower ---------- */
+.btower { --bh: 62px; --bdx: 22px; --bdy: 14px; width: min(460px, 82vw); padding: var(--bdy) var(--bdx) 0 0; }
+.bblock { height: var(--bh); transition: transform .6s cubic-bezier(.21,1,.34,1); }
+.bblock-face { background: var(--face); box-shadow: inset 0 0 0 1px rgba(31,36,41,.06); transition: box-shadow .4s ease; }
+/* top face runs back and to the right; side face runs back and up */
+.bblock-top {
+  position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: var(--bdy);
+  background: var(--top); transform-origin: 0 100%; transform: skewX(-57.5deg); border-radius: 4px 4px 0 0;
+}
+.bblock-side {
+  position: absolute; left: calc(100% - 1px); top: 0; height: 100%; width: var(--bdx);
+  background: var(--side); transform-origin: 0 0; transform: skewY(-32.5deg); border-radius: 0 4px 4px 0;
+}
+.bblock:hover, .bblock:focus-visible { transform: translateX(14px); }
+.bblock.is-on { transform: translateX(22px); }
+.bblock:hover .bblock-face, .bblock.is-on .bblock-face { box-shadow: inset 0 0 0 1px rgba(31,36,41,.06), 0 18px 26px -18px rgba(31,36,41,.6); }
+.bground {
+  position: absolute; left: -4%; right: 0; bottom: -20px; height: 26px; pointer-events: none;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(31,36,41,.2), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) { .bblock { transition: none; } }
+
+/* garland bits */
+.peg {
+  width: 12px; height: 24px; border-radius: 3px;
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.2), inset 2px 0 0 rgb(255 255 255 / 0.3), 0 2px 3px rgb(31 36 41 / 0.35);
+}
+.sticker {
+  background: var(--color-cornflower);
+  box-shadow: 0 1px 1px rgb(31 36 41 / 0.1), 0 14px 22px -14px rgb(31 36 41 / 0.5);
+}
+
+/* storyboard notes sit on ruled lines */
+.storyboard-notes {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 23px, rgb(31 36 41 / 0.12) 23px 24px);
+}
+
+/* a push pin */
+.pin {
+  width: 13px; height: 13px; border-radius: 999px;
+  box-shadow: inset -2px -3px 0 rgb(0 0 0 / 0.22), inset 2px 2px 2px rgb(255 255 255 / 0.5), 0 3px 4px rgb(31 36 41 / 0.35);
+}
+
+/* sticky notes that peel at the bottom-right corner */
+.peel { filter: drop-shadow(0 14px 18px rgb(31 36 41 / 0.14)); }
+.peel-front, .peel-flap { transition: clip-path .65s cubic-bezier(.16,1,.3,1); }
+.peel-front { clip-path: polygon(0 0, 100% 0, 100% 90%, 90% 100%, 0 100%); }
+.peel-flap {
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--color-paper) 40%, color-mix(in oklab, var(--color-paper), var(--color-ink) 18%));
+  clip-path: polygon(100% 90%, 90% 100%, 90% 90%);
+}
+.peel:hover .peel-front, .peel:focus-visible .peel-front, .peel[data-open] .peel-front { clip-path: polygon(0 0, 100% 0, 100% 22%, 22% 100%, 0 100%); }
+.peel:hover .peel-flap, .peel:focus-visible .peel-flap, .peel[data-open] .peel-flap { clip-path: polygon(100% 22%, 22% 100%, 22% 22%); }
+@media (prefers-reduced-motion: reduce) { .peel-front, .peel-flap { transition: none; } }
+
+/* notebook paper: faint ruled lines */
+.notebook-page {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgb(149 187 234 / 0.28) 31px 32px);
+  background-position: 0 70px;
+}
+
+/* night mode: keep dark-ink drawings visible on the dark desk */
+html.night .tape-body { stroke: rgb(241 235 225 / 0.28); stroke-width: 2; }
+html.night .plant-art { filter: invert(1) hue-rotate(180deg) saturate(1.2); }
+html.night .night-outline { box-shadow: 0 0 0 1px rgb(241 235 225 / 0.22); }
+html.night .case-card { --color-ink: #1f2429; --color-ivory: #f4f5f7; --color-mute: #5f6670; --color-paper: #f4f5f7; --color-accent: #930500; }

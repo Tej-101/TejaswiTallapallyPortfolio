@@ -57,7 +57,7 @@ export const site = {
   /** "Currently on my desk" sticky note in the hero — edit these anytime. */
   currently: ["Preparing for CPACC", "Building Hearth"],
   timezone: "America/New_York",
-  email: "tejgwd972@gmail.com",
+  email: "tejaswitallapally27@gmail.com",
   intro:
     "Accessibility-first product design, built in React. I turn ideas into calm, usable experiences — currently engineering at Target.",
 };

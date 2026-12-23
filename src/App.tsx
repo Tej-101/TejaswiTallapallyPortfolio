@@ -1,5 +1,9 @@
 import { AnimatePresence, LayoutGroup, MotionConfig } from "framer-motion";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { startSmoothScroll, stopSmoothScroll } from "./lib/scroll";
+import { ScrollProgress } from "./components/ScrollProgress";
+import { Cursor } from "./components/Cursor";
+import { GridLines } from "./components/GridLines";
 import { Contact } from "./components/Contact";
 import { Corners } from "./components/Corners";
 import { Games } from "./components/Games";
@@ -19,6 +23,11 @@ type Open = { id: string; shared: boolean } | null;
 
 export default function App() {
   const [open, setOpen] = useState<Open>(null);
+  const desk = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    startSmoothScroll();
+    return stopSmoothScroll;
+  }, []);
   const [projectId, setProjectId] = useState<string | null>(null);
   const closeProject = useCallback(() => setProjectId(null), []);
   const openProject = projects.find((p) => p.id === projectId);
@@ -33,9 +42,13 @@ export default function App() {
           Skip to content
         </a>
         <Welcome />
+        <ScrollProgress />
+        <Cursor />
+        <GridLines />
         <Nav hidden={open !== null || projectId !== null} />
 
         <LayoutGroup>
+          <div ref={desk} className="relative overflow-x-clip">
           <main>
             <Hero openId={open?.shared ? open.id : null} onOpen={openFromHero} />
             <Numbers />
@@ -47,6 +60,7 @@ export default function App() {
             <Corners />
           </main>
           <Contact />
+          </div>
 
           <AnimatePresence>
             {open && <StoryPanel key="panel" id={open.id} shared={open.shared} onClose={close} />}

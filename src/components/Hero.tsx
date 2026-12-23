@@ -1,4 +1,4 @@
-import { motion, useMotionValue, useScroll } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { ArrowDown, ArrowUpLeft } from "lucide-react";
 import { pop } from "../lib/desk";
@@ -6,6 +6,8 @@ import { chapters, garland, heroLayout, site, stringY } from "../data/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { CircleText } from "./Doodles";
 import { FloatingPhoto } from "./FloatingPhoto";
+import { Magnetic } from "./Magnetic";
+import { MorphBlob } from "./MorphBlob";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -19,6 +21,37 @@ function Line({ children, delay }: { children: React.ReactNode; delay: number })
   );
 }
 
+/** Letters that rise one after another (screen readers get the whole phrase once). */
+function Chars({ text, delay = 0, stagger = 0.035, tail }: { text: string; delay?: number; stagger?: number; tail?: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  const words = text.split(" ");
+  let n = 0;
+  return (
+    <span aria-hidden className="block">
+      {words.map((w, wi) => (
+        <span key={wi} className="inline-block overflow-hidden pb-[0.06em] align-bottom">
+          {[...w].map((ch, ci) => {
+            const i = n++;
+            return (
+              <motion.span
+                key={ci}
+                className="inline-block"
+                initial={reduce ? false : { y: "110%", rotate: 8 }}
+                animate={{ y: 0, rotate: 0 }}
+                transition={{ duration: 0.9, ease, delay: delay + i * stagger }}
+              >
+                {ch}
+              </motion.span>
+            );
+          })}
+          {wi === words.length - 1 && tail}
+          {wi < words.length - 1 && <span className="inline-block">&nbsp;</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: string) => void }) {
   const mobile = useMediaQuery("(max-width: 767px)");
   const heroRef = useRef<HTMLElement>(null);
@@ -26,6 +59,12 @@ export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: s
   const mx = useMotionValue(-9999);
   const my = useMotionValue(-9999);
   const { scrollY } = useScroll();
+  // scroll-out: the type lifts and fades faster than the board, shapes drift slower
+  const { scrollYProgress: out } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const typeY = useTransform(out, [0, 1], ["0%", "-38%"]);
+  const typeO = useTransform(out, [0, 0.6], [1, 0]);
+  const blobY = useTransform(out, [0, 1], ["0%", "30%"]);
+  const blobY2 = useTransform(out, [0, 1], ["0%", "-20%"]);
   const tablet = useMediaQuery("(min-width: 768px) and (max-width: 1100px)");
   const G = mobile ? garland.mobile : garland.desktop;
   const spots = G.rows.flatMap((row, r) => row.map((id, j) => ({ id, cx: G.centres[r][j], top: stringY(G.strings[r], G.centres[r][j]) - 1.5 })));
@@ -33,6 +72,7 @@ export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: s
   return (
     <section
       id="home"
+      tabIndex={-1}
       aria-label="About me — open a photo to learn more"
       className="relative h-[100svh] min-h-[640px] overflow-hidden"
       ref={heroRef}
@@ -46,12 +86,13 @@ export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: s
         my.set(-9999);
       }}
     >
-      {/* lined blocks: column grid behind the polaroids */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        {(mobile ? [33.333, 66.666] : [25, 50, 75]).map((l) => (
-          <span key={l} className="absolute top-0 h-full w-px bg-ink/[0.09]" style={{ left: `${l}%` }} />
-        ))}
-      </div>
+      {/* slow morphing shapes behind the board (parallax layers) */}
+      <motion.div aria-hidden className="pointer-events-none absolute -left-[12vw] top-[8%] w-[42vw] max-w-[620px] opacity-[0.22]" style={{ y: blobY }}>
+        <MorphBlob speed={7} />
+      </motion.div>
+      <motion.div aria-hidden className="pointer-events-none absolute -right-[8vw] bottom-[-14%] w-[36vw] max-w-[540px] opacity-[0.55]" style={{ y: blobY2 }}>
+        <MorphBlob speed={9} offset={2.4} color="var(--color-accent)" outlineOnly progress={out} />
+      </motion.div>
 
       {/* the string the polaroids hang on */}
       <motion.svg
@@ -126,7 +167,7 @@ export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: s
       </div>
 
       {/* Typography */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] px-5 pb-7 md:px-8 md:pb-9">
+      <motion.div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] px-5 pb-7 md:px-8 md:pb-9" style={{ y: typeY, opacity: typeO }}>
 
         <motion.p
           className="label mb-3 max-[380px]:hidden md:mb-4"
@@ -136,10 +177,21 @@ export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: s
         >
           Pinned to my board
         </motion.p>
-        <h1 className="display text-[11vw] font-extrabold md:text-[min(4.6vw,7.6svh)]">
-          <Line delay={0.15}>
-            Hi, I&rsquo;m Tejaswi<span className="text-accent">.</span>
-          </Line>
+        <h1 aria-label="Hi, I'm Tejaswi." className="display text-[11vw] font-extrabold md:text-[min(4.6vw,7.6svh)]">
+          <Chars
+            text="Hi, I’m Tejaswi"
+            delay={0.15}
+            tail={
+              <motion.span
+                className="inline-block origin-bottom text-accent"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 14, delay: 0.85 }}
+              >
+                .
+              </motion.span>
+            }
+          />
         </h1>
         <h2 className="display mt-3 text-[clamp(19px,min(2.2vw,4svh),34px)] font-semibold !leading-[1.05] !tracking-[-0.01em] md:mt-4">
           <Line delay={0.35}>UX designer who ships the front&nbsp;end.</Line>
@@ -158,9 +210,12 @@ export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: s
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, ease, delay: 0.75 }}
         >
-          <a href="resume.pdf" target="_blank" rel="noreferrer" className="inline-flex items-center rounded-full border border-ink/25 px-5 py-2.5 text-[15px] font-medium hover:border-ink">
-            Resume <span className="sr-only">(PDF, opens in a new tab)</span>
-          </a>
+          <Magnetic strength={0.3}>
+            <a href="resume.pdf" target="_blank" rel="noreferrer" className="group relative inline-flex items-center overflow-hidden rounded-full border border-ink/25 px-5 py-2.5 text-[15px] font-medium transition-colors duration-300 hover:border-ink hover:text-ivory">
+              <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 rounded-full bg-ink transition-transform duration-300 ease-out group-hover:scale-y-100" />
+              <span className="relative">Resume</span> <span className="sr-only">(PDF, opens in a new tab)</span>
+            </a>
+          </Magnetic>
           <span className="flex items-center gap-2 text-[14px] text-mute">
             <span className="h-2 w-2 rounded-full bg-cornflower ring-2 ring-cornflower/30" /> Open to roles
           </span>
@@ -182,7 +237,7 @@ export function Hero({ openId, onOpen }: { openId: string | null; onOpen: (id: s
             </span>
           </motion.div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }

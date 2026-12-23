@@ -1,7 +1,7 @@
 import { useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import { useMemo, useRef, useState } from "react";
 import { processSteps } from "../data/content";
-import { isReturnVisit } from "../lib/desk";
+import { scrollToTarget } from "../lib/scroll";
 
 /* Process: a faint pixel plant grows in the background with the five steps —
    roots (Discover) → sprout (Explore) → leaves (Design) → bud (Develop) → tulip (Refine). */
@@ -236,7 +236,7 @@ export function Process() {
     setG(Math.round(v * 100) / 100);
   });
   const active = Math.min(STEPS - 1, Math.floor(g));
-  const shown = reduce || isReturnVisit ? STEPS : g;
+  const shown = reduce ? STEPS : g; // grows from seed on every visit
 
   // text: one block at a time in the centre. Each step holds, then the next one lifts in
   // from below while the current one lifts away — they never share the same space.
@@ -251,7 +251,7 @@ export function Process() {
     const top = el.getBoundingClientRect().top + window.scrollY;
     const travel = el.offsetHeight - window.innerHeight;
     const p = ENTER + ((i + 0.85) / (STEPS * 1.04)) * (1 - ENTER);
-    window.scrollTo({ top: top + p * travel, behavior: "smooth" });
+    scrollToTarget(top + p * travel);
   };
 
   return (
@@ -261,9 +261,6 @@ export function Process() {
           <h2 id="process-title" className="label">
             Seed to bloom
           </h2>
-          {isReturnVisit && (
-            <p className="hidden font-display text-[15px] font-medium text-accent sm:block">Welcome back — it bloomed while you were away.</p>
-          )}
           <p className="font-mono text-[12px] text-mute" aria-live="polite">
             {processSteps[active].n} / 0{STEPS}
           </p>

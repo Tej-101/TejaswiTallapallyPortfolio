@@ -1,6 +1,8 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowUp, ArrowUpRight, Mail } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { scrollToTarget } from "../lib/scroll";
+import { MorphBlob } from "./MorphBlob";
 import { site, socials } from "../data/content";
 import { CoffeeClink } from "./CoffeeClink";
 import { WavyText } from "./Doodles";
@@ -57,9 +59,33 @@ function LocalTime() {
 
 export function Contact() {
   const links = socials.filter((s) => s.url);
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  // the dark desk mat opens out of a rounded card as it rises into view
+  const { scrollYProgress: enter } = useScroll({ target: ref, offset: ["start end", "start 15%"] });
+  const inset = useTransform(enter, [0, 1], [7, 0]);
+  const radius = useTransform(enter, [0, 1], [56, 0]);
+  const clip = useTransform([inset, radius] as const, ([i, r]: number[]) => `inset(0% ${i}% 0% ${i}% round ${r}px ${r}px 0 0)`);
+  // the big name slides across as you reach the end of the page
+  const { scrollYProgress: tail } = useScroll({ target: ref, offset: ["start end", "end end"] });
+  const nameX = useTransform(tail, [0.3, 1], ["18%", "-4%"]);
+  const blobY = useTransform(tail, [0, 1], ["-10%", "25%"]);
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="relative overflow-hidden bg-ink px-5 pb-6 pt-28 text-ivory md:px-8 md:pt-40">
+    <motion.section
+      ref={ref}
+      id="contact"
+      aria-labelledby="contact-title"
+      className="relative overflow-hidden bg-ink px-5 pb-6 pt-28 text-ivory md:px-8 md:pt-40"
+      style={reduce ? undefined : { clipPath: clip }}
+    >
+      {/* drifting, morphing shapes behind the sign-off */}
+      <motion.div aria-hidden className="pointer-events-none absolute -right-[10vw] top-[4%] w-[46vw] max-w-[680px] opacity-[0.07]" style={{ y: blobY }}>
+        <MorphBlob speed={8} />
+      </motion.div>
+      <motion.div aria-hidden className="pointer-events-none absolute -left-[14vw] top-[38%] w-[40vw] max-w-[560px] opacity-60" style={{ y: blobY }}>
+        <MorphBlob speed={10} offset={1.7} color="var(--color-accent)" outlineOnly progress={tail} />
+      </motion.div>
       <p className="label !text-ivory/50">Say hello</p>
       <div className="mt-6 grid items-center gap-10 md:grid-cols-12 md:gap-8">
         <div className="md:col-span-7">
@@ -85,14 +111,18 @@ export function Contact() {
             <RollText text={site.email} />
             <span className="absolute -bottom-1 left-0 h-[2px] w-full origin-right scale-x-0 bg-accent transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:origin-left group-hover:scale-x-100" />
           </a>
-          <a
-            href={`mailto:${site.email}?subject=${encodeURIComponent("Hello Tejaswi!")}`}
-            className="group flex h-12 w-fit items-center gap-2 rounded-full border border-ivory/20 px-5 font-mono text-[12px] uppercase tracking-[0.12em] transition-colors hover:bg-ivory hover:text-ink"
-          >
-            <Mail size={15} />
-            Mail me
-            <ArrowUpRight size={14} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </a>
+          <Magnetic strength={0.4}>
+            <a
+             
+              href={`mailto:${site.email}?subject=${encodeURIComponent("Hello Tejaswi!")}`}
+              className="group relative flex h-12 w-fit items-center gap-2 overflow-hidden rounded-full border border-ivory/20 px-5 font-mono text-[12px] uppercase tracking-[0.12em] transition-colors duration-300 hover:border-accent"
+            >
+              <span aria-hidden className="absolute inset-0 origin-bottom scale-y-0 rounded-full bg-accent transition-transform duration-300 ease-out group-hover:scale-y-100" />
+              <Mail size={15} className="relative" />
+              <span className="relative">Mail me</span>
+              <ArrowUpRight size={14} className="relative transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </a>
+          </Magnetic>
         </div>
       </FadeUp>
 
@@ -133,7 +163,16 @@ export function Contact() {
         </div>
         <p className="font-display text-[22px] font-medium tracking-[-0.02em] text-ivory/70">Made at my desk in Boston — curious by nature, careful by design.</p>
         <Magnetic>
-          <a href="#home" className="group flex h-14 items-center gap-3 rounded-full bg-ivory pl-5 pr-2 text-ink" aria-label="Back to top">
+          <a
+            href="#home"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToTarget(0);
+              document.getElementById("home")?.focus?.({ preventScroll: true });
+            }}
+            className="group flex h-14 items-center gap-3 rounded-full bg-ivory pl-5 pr-2 text-ink"
+            aria-label="Back to top"
+          >
             <span className="font-mono text-[12px] uppercase tracking-[0.14em]">Back to top</span>
             <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-ink text-ivory">
               <ArrowUp size={16} className="transition-transform duration-500 group-hover:-translate-y-1" />
@@ -142,9 +181,25 @@ export function Contact() {
         </Magnetic>
       </footer>
 
-      <p aria-hidden className="display pointer-events-none mt-10 select-none whitespace-nowrap text-[16vw] font-extrabold leading-[0.75] text-ivory/[0.06]">
-        Tejaswi<span className="text-accent/40">.</span>
-      </p>
-    </section>
+      <motion.p
+        aria-hidden
+        className="display pointer-events-none mt-10 select-none whitespace-nowrap text-[16vw] font-extrabold leading-[0.75] text-ivory/[0.07]"
+        style={reduce ? undefined : { x: nameX }}
+      >
+        {"Tejaswi".split("").map((ch, i) => (
+          <motion.span
+            key={i}
+            className="inline-block"
+            initial={reduce ? false : { y: "60%", opacity: 0 }}
+            whileInView={{ y: 0, opacity: 1 }}
+            viewport={{ once: true, margin: "0px 0px -5% 0px" }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: i * 0.06 }}
+          >
+            {ch}
+          </motion.span>
+        ))}
+        <span className="text-accent/40">.</span>
+      </motion.p>
+    </motion.section>
   );
 }

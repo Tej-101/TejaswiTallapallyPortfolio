@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { holdScroll, releaseScroll } from "../lib/scroll";
 import { ArrowUpRight, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import type { Project } from "../data/content";
@@ -95,9 +96,11 @@ export function ProjectPanel({ project, onClose, onOpen }: { project: Project; o
   useEffect(() => {
     const returnTo = document.activeElement as HTMLElement | null;
     document.body.style.overflow = "hidden";
+    holdScroll();
     closeRef.current?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = "";
+      releaseScroll();
       returnTo?.focus?.({ preventScroll: true });
     };
   }, []);
@@ -128,7 +131,7 @@ export function ProjectPanel({ project, onClose, onOpen }: { project: Project; o
       >
       <div className="absolute inset-0 bg-ivory" />
       <ScrollCtx.Provider value={scrollRef}>
-      <div ref={scrollRef} className="relative h-full overflow-y-auto overscroll-contain">
+      <div ref={scrollRef} data-lenis-prevent className="relative h-full overflow-y-auto overscroll-contain">
         {/* top bar */}
         <motion.div className="sticky top-0 z-20 flex items-center justify-between bg-ivory/90 px-5 py-4 backdrop-blur md:px-8 md:py-5" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: kEase, delay: SHOW + 0.25 }}>
           <span className="label">Case study · {project.title}</span>

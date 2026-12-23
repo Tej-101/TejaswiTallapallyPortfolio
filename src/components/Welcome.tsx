@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { holdScroll, releaseScroll } from "../lib/scroll";
 
 /* Opening card: "Welcome to my desk." — shown on every load, then the desk slides into view.
    Click, tap or press any key to skip. */
@@ -14,10 +15,12 @@ export function Welcome() {
     const skip = () => setShow(false);
     window.addEventListener("keydown", skip);
     document.documentElement.style.overflow = "hidden";
+    holdScroll();
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("keydown", skip);
       document.documentElement.style.overflow = "";
+      releaseScroll();
     };
   }, [show, reduce]);
 

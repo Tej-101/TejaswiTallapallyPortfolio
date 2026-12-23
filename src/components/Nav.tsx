@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { Lamp, LampDesk, Menu, Volume2, VolumeX, X } from "lucide-react";
 import { setDesk, useDesk } from "../lib/desk";
 import { useEffect, useState } from "react";
@@ -19,6 +19,19 @@ export function Nav({ hidden }: { hidden: boolean }) {
   const active = useActiveSection(ids);
   const [open, setOpen] = useState(false);
   const desk = useDesk();
+  // tuck the header away while reading down the page; bring it back on any scroll up
+  const { scrollY } = useScroll();
+  const [tucked, setTucked] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 40);
+    if (y < 120) setTucked(false);
+    else if (y - prev > 6) setTucked(true);
+    else if (prev - y > 6) setTucked(false);
+  });
+  const [focusIn, setFocusIn] = useState(false);
+  const away = hidden || (tucked && !focusIn && !desk.sound);
   const toggles = (
     <div className="flex items-center gap-1.5">
       <button
@@ -75,8 +88,10 @@ export function Nav({ hidden }: { hidden: boolean }) {
       <motion.header
         className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-5 pt-5 md:px-8"
         initial={{ y: -40, opacity: 0 }}
-        animate={{ y: hidden ? -90 : 0, opacity: hidden ? 0 : 1 }}
-        transition={{ duration: 0.8, ease, delay: hidden ? 0 : 0.2 }}
+        animate={{ y: away ? -96 : 0, opacity: away ? 0 : 1 }}
+        transition={{ duration: hidden ? 0.8 : 0.5, ease }}
+        onFocusCapture={() => setFocusIn(true)}
+        onBlurCapture={() => setFocusIn(false)}
       >
         <Magnetic>
           <a href="#home" className="flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-ivory ring-1 ring-ivory/20" data-cursor="Top">
@@ -86,19 +101,24 @@ export function Nav({ hidden }: { hidden: boolean }) {
         </Magnetic>
 
         <nav aria-label="Primary" className="absolute left-1/2 top-5 hidden -translate-x-1/2 md:block">
-          <ul className="flex items-center gap-1 rounded-full border border-line bg-paper/80 p-1 backdrop-blur-md">
+          <ul className={`flex items-center gap-1 rounded-full border border-line p-1 backdrop-blur-md transition-[background-color,box-shadow] duration-500 ${scrolled ? "bg-paper/95 shadow-[0_14px_30px_-20px_rgba(31,36,41,.55)]" : "bg-paper/80"}`}>
             {links.map((l) => (
               <li key={l.id}>
+                <Magnetic strength={0.25}>
                 <a
                   href={`#${l.id}`}
                   aria-current={active === l.id ? "true" : undefined}
-                  className={`relative block rounded-full px-3.5 py-1.5 text-[13px] transition-colors ${active === l.id ? "text-ivory" : "text-ink/70 hover:text-ink"}`}
+                  className={`group/link relative block rounded-full px-3.5 py-1.5 text-[13px] transition-colors ${active === l.id ? "text-ivory" : "text-ink/70 hover:text-ink"}`}
                 >
                   {active === l.id && (
                     <motion.span layoutId="nav-active" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 380, damping: 32 }} />
                   )}
-                  <span className="relative">{l.label}</span>
+                  <span className="relative block overflow-hidden">
+                    <span className="block transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover/link:-translate-y-full">{l.label}</span>
+                    <span aria-hidden className="absolute inset-0 block translate-y-full transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover/link:translate-y-0">{l.label}</span>
+                  </span>
                 </a>
+                </Magnetic>
               </li>
             ))}
           </ul>

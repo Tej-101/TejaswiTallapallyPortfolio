@@ -47,7 +47,8 @@ html.night #contact {
 html, body { transition: background-color .5s ease, color .5s ease; }
 
 @layer base {
-  html { scroll-behavior: smooth; overflow-x: clip; }
+  html { overflow-x: clip; }
+  html:not(.lenis) { scroll-behavior: smooth; }
   body {
     @apply bg-ivory text-ink font-sans antialiased;
     /* whiteboard sheen + faint ghosts of old marker */
@@ -242,3 +243,9 @@ html.night .tape-body { stroke: rgb(241 235 225 / 0.28); stroke-width: 2; }
 html.night .plant-art { filter: invert(1) hue-rotate(180deg) saturate(1.2); }
 html.night .night-outline { box-shadow: 0 0 0 1px rgb(241 235 225 / 0.22); }
 html.night .case-card { --color-ink: #1f2429; --color-ivory: #f4f5f7; --color-mute: #5f6670; --color-paper: #f4f5f7; --color-accent: #930500; }
+
+/* Lenis smooth scroll */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: clip; }

@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { holdScroll, releaseScroll } from "../lib/scroll";
 import { ArrowUpRight, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { chapters, heroLayout } from "../data/content";
@@ -23,9 +24,11 @@ export function StoryPanel({
   useEffect(() => {
     const returnTo = document.activeElement as HTMLElement | null;
     document.body.style.overflow = "hidden";
+    holdScroll();
     closeRef.current?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = "";
+      releaseScroll();
       returnTo?.focus?.({ preventScroll: true });
     };
   }, []);
@@ -66,7 +69,7 @@ export function StoryPanel({
         onClick={onClose}
       />
 
-      <div className="relative flex h-full flex-col overflow-y-auto overscroll-contain" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div data-lenis-prevent className="relative flex h-full flex-col overflow-y-auto overscroll-contain" onClick={(e) => e.target === e.currentTarget && onClose()}>
         {/* top bar */}
         <motion.div
           className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-4 md:px-8 md:py-6"

@@ -1,6 +1,7 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { DriftFlower } from "./MorphBlob";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { site } from "../data/content";
 import { RevealText } from "./Reveal";
 
@@ -30,8 +31,16 @@ const questions = [
 
 export function Corners() {
   const [open, setOpen] = useState<number | null>(0);
+  const drawer = useRef<HTMLUListElement>(null);
+  const reduce = useReducedMotion();
+  // the drawer slides out toward you as it scrolls up
+  const { scrollYProgress } = useScroll({ target: drawer, offset: ["start 95%", "start 40%"] });
+  const p = useSpring(scrollYProgress, { stiffness: 150, damping: 26, mass: 0.4 });
+  const dx = useTransform(p, [0, 1], [120, 0]);
+  const clip = useTransform(p, (v) => `inset(0% 0% 0% ${(1 - v) * 40}%)`);
   return (
-    <section id="corners" aria-labelledby="corners-title" className="relative px-5 py-24 md:px-8 md:py-32">
+    <section id="corners" aria-labelledby="corners-title" className="relative isolate overflow-x-clip px-5 py-24 md:px-8 md:py-32">
+      <DriftFlower className="-left-[8vw] bottom-[4%] w-[22vw] max-w-[320px] opacity-40" color="var(--color-accent)" outlineOnly offset={0.6} />
       <div className="grid gap-10 md:grid-cols-12 md:gap-8">
         <div className="md:col-span-5">
           <p className="label">Desk drawer</p>
@@ -45,14 +54,22 @@ export function Corners() {
           </p>
         </div>
 
-        <ul className="border-b border-line md:col-span-7">
+        <motion.ul ref={drawer} className="border-b border-line md:col-span-7" style={reduce ? undefined : { x: dx, clipPath: clip }}>
           {questions.map((item, i) => {
             const isOpen = open === i;
             return (
-              <li key={item.q} className="border-t border-line">
+              <motion.li
+                key={item.q}
+                className="border-t border-line"
+                initial={reduce ? false : { opacity: 0, x: 40 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: "-8% 0px" }}
+                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: i * 0.07 }}
+              >
                 <h3>
                   <button
                     type="button"
+                   
                     aria-expanded={isOpen}
                     aria-controls={`corner-${i}`}
                     onClick={() => setOpen(isOpen ? null : i)}
@@ -81,10 +98,10 @@ export function Corners() {
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </li>
+              </motion.li>
             );
           })}
-        </ul>
+        </motion.ul>
       </div>
     </section>
   );
